@@ -15,6 +15,7 @@ public class HorseShooting : MonoBehaviour
     public float aimRotationSpeed = 360f;
     public bool isAiming;
     public LineRenderer aimLaser;
+    public float laserWidth = 0.04f;
 
     [Header("Ammo")]
     public int magazineSize = 6;
@@ -33,17 +34,21 @@ public class HorseShooting : MonoBehaviour
         {
             aimLaser.positionCount = 2;
             aimLaser.useWorldSpace = true;
+            aimLaser.startWidth = laserWidth;
+            aimLaser.endWidth = laserWidth;
+            aimLaser.startColor = Color.red;
+            aimLaser.endColor = Color.red;
             aimLaser.enabled = false;
         }
     }
 
     void Update()
     {
-        if (Keyboard.current == null)
+        if (Keyboard.current == null || Mouse.current == null)
             return;
 
-        isAiming = Mouse.current != null &&
-                   Mouse.current.rightButton.isPressed;
+        // Right click to aim
+        isAiming = Mouse.current.rightButton.isPressed;
 
         if (isAiming)
         {
@@ -51,7 +56,8 @@ public class HorseShooting : MonoBehaviour
             AimAtTarget();
             UpdateLaser();
 
-            if (Keyboard.current.spaceKey.wasPressedThisFrame
+            // Left click to shoot
+            if (Mouse.current.leftButton.wasPressedThisFrame
                 && Time.time >= nextFireTime)
             {
                 Shoot();
@@ -65,6 +71,7 @@ public class HorseShooting : MonoBehaviour
                 aimLaser.enabled = false;
         }
 
+        // Reload
         if (Keyboard.current.rKey.wasPressedThisFrame)
         {
             ammo = magazineSize;
@@ -185,7 +192,9 @@ public class HorseShooting : MonoBehaviour
             firePoint.position + GetAimDirection() * range;
 
         if (GetShotHit(out RaycastHit hit))
+        {
             endPoint = hit.point;
+        }
 
         aimLaser.SetPosition(0, firePoint.position);
         aimLaser.SetPosition(1, endPoint);
@@ -198,7 +207,7 @@ public class HorseShooting : MonoBehaviour
 
         if (ammo <= 0)
         {
-            Debug.Log("No ammo!");
+            Debug.Log("No ammo! Press R.");
             return;
         }
 
@@ -206,12 +215,16 @@ public class HorseShooting : MonoBehaviour
         nextFireTime = Time.time + fireRate;
 
         if (gunSound != null)
+        {
             gunSound.Play();
+        }
 
         if (muzzleFlash != null)
         {
-            muzzleFlash.Stop(true,
+            muzzleFlash.Stop(
+                true,
                 ParticleSystemStopBehavior.StopEmittingAndClear);
+
             muzzleFlash.Play();
         }
 
@@ -221,7 +234,10 @@ public class HorseShooting : MonoBehaviour
                 hit.collider.GetComponentInParent<ZombieHealth>();
 
             if (zombie != null)
+            {
                 zombie.TakeDamage(damage);
+                Debug.Log("Enemy Hit!");
+            }
         }
 
         Debug.Log("Ammo: " + ammo);
