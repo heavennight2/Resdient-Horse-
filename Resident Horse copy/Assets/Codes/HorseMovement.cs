@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(CharacterController))]
 public class HorseMovement : MonoBehaviour
@@ -25,12 +26,37 @@ public class HorseMovement : MonoBehaviour
 
     void Update()
     {
-        float move = Input.GetAxisRaw("Vertical");
-        float turn = Input.GetAxisRaw("Horizontal");
+        var keyboard = Keyboard.current;
 
-        bool running = Input.GetKey(KeyCode.LeftShift);
+        if (keyboard == null)
+            return;
 
-        transform.Rotate(0, turn * rotationSpeed * Time.deltaTime, 0);
+        bool isAiming = Mouse.current != null &&
+                        Mouse.current.rightButton.isPressed;
+
+        float move =
+            (keyboard.wKey.isPressed ? 1f : 0f) -
+            (keyboard.sKey.isPressed ? 1f : 0f);
+
+        float turn =
+            (keyboard.dKey.isPressed ? 1f : 0f) -
+            (keyboard.aKey.isPressed ? 1f : 0f);
+
+        bool running = keyboard.leftShiftKey.isPressed;
+
+        // Stop movement while aiming
+        if (isAiming)
+        {
+            move = 0;
+            running = false;
+        }
+        else
+        {
+            transform.Rotate(
+                0,
+                turn * rotationSpeed * Time.deltaTime,
+                0);
+        }
 
         float speed = walkSpeed;
 
@@ -49,7 +75,9 @@ public class HorseMovement : MonoBehaviour
 
         controller.Move(movement * Time.deltaTime);
 
-        if (move < 0)
+        if (isAiming)
+            PlayAnimation("Idle");
+        else if (move < 0)
             PlayAnimation("Backwards");
         else if (move > 0 && running)
             PlayAnimation("Run");
