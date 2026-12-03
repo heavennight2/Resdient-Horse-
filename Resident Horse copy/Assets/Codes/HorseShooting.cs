@@ -1,17 +1,18 @@
 
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TMPro;
 
 public class HorseShooting : MonoBehaviour
 {
     [Header("Shooting")]
     public Transform firePoint;
-    public float range = 20f;
+    public float range = 50f;
     public int damage = 1;
     public float fireRate = 0.5f;
 
     [Header("Aiming")]
-    public float aimRange = 10f;
+    public float aimRange = 30f;
     public float aimRotationSpeed = 360f;
     public bool isAiming;
     public LineRenderer aimLaser;
@@ -20,6 +21,12 @@ public class HorseShooting : MonoBehaviour
     [Header("Ammo")]
     public int magazineSize = 6;
     public int ammo = 6;
+    public int reserveAmmo = 24;
+    public int maxReserveAmmo = 120;
+
+    [Header("Ammo UI")]
+    public TMP_Text ammoText;
+    public TMP_Text reloadText;
 
     [Header("Effects")]
     public AudioSource gunSound;
@@ -30,6 +37,9 @@ public class HorseShooting : MonoBehaviour
 
     void Start()
     {
+        ammo = magazineSize;
+        UpdateAmmoUI();
+
         if (aimLaser != null)
         {
             aimLaser.positionCount = 2;
@@ -44,10 +54,12 @@ public class HorseShooting : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale == 0f)
+            return;
+
         if (Keyboard.current == null || Mouse.current == null)
             return;
 
-        // Right click to aim
         isAiming = Mouse.current.rightButton.isPressed;
 
         if (isAiming)
@@ -56,7 +68,6 @@ public class HorseShooting : MonoBehaviour
             AimAtTarget();
             UpdateLaser();
 
-            // Left click to shoot
             if (Mouse.current.leftButton.wasPressedThisFrame
                 && Time.time >= nextFireTime)
             {
@@ -71,12 +82,34 @@ public class HorseShooting : MonoBehaviour
                 aimLaser.enabled = false;
         }
 
-        // Reload
         if (Keyboard.current.rKey.wasPressedThisFrame)
         {
-            ammo = magazineSize;
-            Debug.Log("Reloaded!");
+            Reload();
         }
+    }
+
+    void Reload()
+    {
+        if (ammo >= magazineSize || reserveAmmo <= 0)
+            return;
+
+        int neededAmmo = magazineSize - ammo;
+
+        int reloadAmount = Mathf.Min(
+            neededAmmo, reserveAmmo);
+
+        ammo += reloadAmount;
+        reserveAmmo -= reloadAmount;
+
+        UpdateAmmoUI();
+    }
+
+    public void AddAmmo(int amount)
+    {
+        reserveAmmo = Mathf.Clamp(
+            reserveAmmo + amount, 0, maxReserveAmmo);
+
+        UpdateAmmoUI();
     }
 
     void FindTarget()
@@ -207,17 +240,17 @@ public class HorseShooting : MonoBehaviour
 
         if (ammo <= 0)
         {
-            Debug.Log("No ammo! Press R.");
+            UpdateAmmoUI();
             return;
         }
 
         ammo--;
         nextFireTime = Time.time + fireRate;
 
+        UpdateAmmoUI();
+
         if (gunSound != null)
-        {
             gunSound.Play();
-        }
 
         if (muzzleFlash != null)
         {
@@ -234,12 +267,33 @@ public class HorseShooting : MonoBehaviour
                 hit.collider.GetComponentInParent<ZombieHealth>();
 
             if (zombie != null)
-            {
                 zombie.TakeDamage(damage);
-                Debug.Log("Enemy Hit!");
-            }
+        }
+    }
+
+    void UpdateAmmoUI()
+    {
+        if (ammoText != null)
+        {
+            ammoText.text = ammo.ToString("00") +
+                " / " + reserveAmmo.ToString("00");
+
+            if (ammo == 0)
+                ammoText.color = Color.red;
+            else if (ammo <= 2)
+                ammoText.color = Color.yellow;
+            else
+                ammoText.color = Color.white;
         }
 
-        Debug.Log("Ammo: " + ammo);
+        if (reloadText != null)
+        {
+            reloadText.gameObject.SetActive(ammo <= 0);
+
+            if (reserveAmmo > 0)
+                reloadText.text = "PRESS R TO RELOAD";
+            else
+                reloadText.text = "FIND AMMO!";
+        }
     }
 }

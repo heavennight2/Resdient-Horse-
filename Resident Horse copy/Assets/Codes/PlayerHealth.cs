@@ -1,11 +1,12 @@
+
 using UnityEngine;
 
 public class PlayerHealth : MonoBehaviour
 {
-    public int maxHealth = 3;
+    public int maxHealth = 10;
     public int currentHealth;
 
-    private bool isDead = false;
+    private bool isDead;
 
     void Start()
     {
@@ -16,21 +17,23 @@ public class PlayerHealth : MonoBehaviour
     {
         if (isDead) return;
 
-        currentHealth -= damage;
-        currentHealth = Mathf.Max(0, currentHealth);
-
-        Debug.Log("Player Health: " + currentHealth);
+        currentHealth = Mathf.Max(
+            0, currentHealth - damage);
 
         if (currentHealth <= 0)
         {
-            Die();
+            isDead = true;
+            Debug.Log("Game Over");
+            Time.timeScale = 0f;
         }
     }
 
-    void Die()
+    public void Heal(int amount)
     {
-        isDead = true;
-        Debug.Log("Game Over");
-        Time.timeScale = 0f;
+        if (isDead) return;
+
+        currentHealth = Mathf.Min(
+            currentHealth + amount,
+            maxHealth);
     }
 }

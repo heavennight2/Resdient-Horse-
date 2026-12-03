@@ -19,16 +19,20 @@ public class ZombieHorseAI : MonoBehaviour
 
     private CharacterController controller;
     private PlayerHealth playerHealth;
+    private ZombieSound zombieSound;
+
     private float verticalVelocity;
     private float nextAttackTime;
 
     void Start()
     {
         controller = GetComponent<CharacterController>();
+        zombieSound = GetComponent<ZombieSound>();
 
         if (player == null)
         {
-            GameObject target = GameObject.FindGameObjectWithTag("Player");
+            GameObject target =
+                GameObject.FindGameObjectWithTag("Player");
 
             if (target != null)
                 player = target.transform;
@@ -40,9 +44,12 @@ public class ZombieHorseAI : MonoBehaviour
 
     void Update()
     {
-        if (player == null) return;
+        if (player == null || Time.timeScale == 0f)
+            return;
 
-        Vector3 direction = player.position - transform.position;
+        Vector3 direction =
+            player.position - transform.position;
+
         direction.y = 0;
 
         float distance = direction.magnitude;
@@ -52,13 +59,15 @@ public class ZombieHorseAI : MonoBehaviour
         {
             if (direction.sqrMagnitude > 0.001f)
             {
-                Quaternion targetRotation = Quaternion.LookRotation(direction);
+                Quaternion targetRotation =
+                    Quaternion.LookRotation(direction);
 
-                transform.rotation = Quaternion.RotateTowards(
-                    transform.rotation,
-                    targetRotation,
-                    rotationSpeed * Time.deltaTime
-                );
+                transform.rotation =
+                    Quaternion.RotateTowards(
+                        transform.rotation,
+                        targetRotation,
+                        rotationSpeed * Time.deltaTime
+                    );
             }
 
             if (distance > attackRange)
@@ -89,6 +98,9 @@ public class ZombieHorseAI : MonoBehaviour
 
         if (playerHealth != null)
         {
+            if (zombieSound != null)
+                zombieSound.PlayAttack();
+
             playerHealth.TakeDamage(damage);
         }
     }
@@ -96,9 +108,11 @@ public class ZombieHorseAI : MonoBehaviour
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, detectionRange);
+        Gizmos.DrawWireSphere(
+            transform.position, detectionRange);
 
         Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, attackRange);
+        Gizmos.DrawWireSphere(
+            transform.position, attackRange);
     }
 }
